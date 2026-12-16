@@ -1,0 +1,149 @@
+# ============================================================
+# ClassHub - .NET / ASP.NET Core / Visual Studio / Docker
+# ============================================================
+
+# Build output (.NET / MSBuild)
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+out/
+[Ll]og/
+[Ll]ogs/
+[Bb]uild[Ll]og.*
+*.binlog
+
+# Visual Studio user-specific files and caches
+.vs/
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.sln.ide
+*.cache
+*.cachefile
+*.opendb
+*.VC.db
+*.VC.VC.opendb
+
+# Visual Studio generated / profiling / test output
+Generated\ Files/
+[Tt]est[Rr]esult*/
+TestResult.xml
+*.trx
+*.coverage
+*.coveragexml
+*.psess
+*.vsp
+*.vspx
+*.sap
+*.e2e
+
+# Compiler and intermediate files
+*.pdb
+*.mdb
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.pch
+*.ipch
+*.pgc
+*.pgd
+*.rsp
+*.tmp
+*.tmp_proj
+*.lastbuildstate
+*.tlog/
+*.svclog
+
+# .NET / NuGet generated files
+project.lock.json
+project.fragment.lock.json
+*.nupkg
+*.snupkg
+.nuget/
+
+# ASP.NET Core local secrets and local-only configuration
+# Keep appsettings.json and appsettings.Development.json trackable.
+# Never put real credentials in committed appsettings files.
+secrets.json
+secrets.*.json
+appsettings.Local.json
+appsettings.*.Local.json
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Local databases and database sidecar files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Certificates, private keys and publish credentials
+*.pfx
+*.p12
+*.key
+*.pem
+*.publishsettings
+*.pubxml
+*.azurePubxml
+
+# Publish output
+publish/
+PublishScripts/
+AppPackages/
+BundleArtifacts/
+
+# Docker / container local overrides and generated data
+# Keep Dockerfile and the main compose file(s) tracked.
+docker-compose.override.yml
+docker-compose.*.override.yml
+**/.docker/
+/volumes/
+/docker-data/
+/postgres-data/
+/redis-data/
+
+# Frontend dependencies/build output (if added to the solution)
+node_modules/
+.npm/
+.pnpm-store/
+dist/
+coverage/
+
+# IDEs and local tooling
+.idea/
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+.localhistory/
+.vscode/.ropeproject/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Temporary and backup files
+*.bak
+*.old
+*.orig
+*.rej
+*~
+~$*
