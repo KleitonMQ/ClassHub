@@ -1,0 +1,31 @@
+services:
+  classhub:
+    image: ${DOCKER_REGISTRY-}classhub
+    container_name: classhub-app
+    build:
+      context: .
+      dockerfile: src/ClassHub/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:19
+    container_name: classhub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: classhub
+      POSTGRES_USER: classhub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - classhub_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U classhub -d classhub"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  classhub_postgres_data:

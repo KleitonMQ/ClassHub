@@ -1,3 +1,9 @@
 <Solution>
-  <Project Path="ClassHub/ClassHub.csproj" />
+  <Project Path="src/ClassHub/ClassHub.csproj" />
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
+  <Project Path="src/ClassHub.Application/ClassHub.Application.csproj" />
+  <Project Path="src/ClassHub.Domain/ClassHub.Domain.csproj" />
+  <Project Path="src/ClassHub.Infrastructure/ClassHub.Infrastructure.csproj" />
 </Solution>
