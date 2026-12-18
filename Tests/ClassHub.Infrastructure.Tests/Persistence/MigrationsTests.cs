@@ -15,10 +15,11 @@ public class MigrationsTests(PostgreSqlFixture fixture)
 
         var migrations = (await context.Database.GetAppliedMigrationsAsync()).ToArray();
 
-        Assert.Equal(3, migrations.Length);
+        Assert.Equal(4, migrations.Length);
         Assert.Contains("20261217041633_InitialCreate", migrations);
         Assert.Contains("20261217225209_AddOrganizationCodeSequence", migrations);
         Assert.Contains("20261217230038_UpdateOrganizationCodeIndex", migrations);
+        Assert.Contains("20261218194513_AddIdentityPersistence", migrations);
         Assert.False(context.Database.HasPendingModelChanges());
     }
 
@@ -37,6 +38,13 @@ public class MigrationsTests(PostgreSqlFixture fixture)
         Assert.Contains("Organizations", tables);
         Assert.Contains("OrganizationAddresses", tables);
         Assert.Contains("OrganizationContacts", tables);
+        Assert.Contains("AspNetUsers", tables);
+        Assert.Contains("AspNetRoles", tables);
+        Assert.Contains("AspNetUserRoles", tables);
+        Assert.Contains("AspNetUserClaims", tables);
+        Assert.Contains("AspNetRoleClaims", tables);
+        Assert.Contains("AspNetUserLogins", tables);
+        Assert.Contains("AspNetUserTokens", tables);
 
         var sequenceExists = await context.Database.SqlQueryRaw<bool>("""
             SELECT EXISTS (

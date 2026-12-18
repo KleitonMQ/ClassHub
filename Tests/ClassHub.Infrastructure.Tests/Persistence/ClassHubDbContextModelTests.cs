@@ -1,3 +1,4 @@
+
 using ClassHub.Domain.Entities.Administration;
 using ClassHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,7 @@ public class ClassHubDbContextModelTests
     public void Model_ShouldContainAllAdministrationEntitiesAndSequence()
     {
         using var context = CreateContext();
-        var model = context.Model;
+        var model = context.GetService<IDesignTimeModel>().Model;
 
         Assert.NotNull(model.FindEntityType(typeof(Municipality)));
         Assert.NotNull(model.FindEntityType(typeof(Tenant)));
@@ -40,7 +41,9 @@ public class ClassHubDbContextModelTests
     public void MunicipalityModel_ShouldConfigureRequiredLengthsDefaultsAndUniqueIbgeCode()
     {
         using var context = CreateContext();
-        var entity = context.Model.FindEntityType(typeof(Municipality))!;
+        var model = context.GetService<IDesignTimeModel>().Model;
+        var entity = model.FindEntityType(typeof(Municipality))!;
+
         Assert.Equal(7, entity.FindProperty(nameof(Municipality.IbgeCode))!.GetMaxLength());
         Assert.Equal(150, entity.FindProperty(nameof(Municipality.Name))!.GetMaxLength());
         Assert.Equal(2, entity.FindProperty(nameof(Municipality.StateCode))!.GetMaxLength());
@@ -55,8 +58,10 @@ public class ClassHubDbContextModelTests
     public void TenantAndOrganizationModels_ShouldConfigurePartialUniqueIndexesAndLengths()
     {
         using var context = CreateContext();
-        var tenant = context.Model.FindEntityType(typeof(Tenant))!;
-        var organization = context.Model.FindEntityType(typeof(Organization))!;
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        var tenant = model.FindEntityType(typeof(Tenant))!;
+        var organization = model.FindEntityType(typeof(Organization))!;
 
         Assert.Contains(tenant.GetIndexes(), x =>
             x.IsUnique && x.Properties.Single().Name == nameof(Tenant.Cnpj) &&
@@ -74,19 +79,19 @@ public class ClassHubDbContextModelTests
             x.Properties[1].Name == nameof(Organization.Cnpj) &&
             x.GetFilter() == "\"Cnpj\" IS NOT NULL");
         Assert.Equal(2000, organization.FindProperty(nameof(Organization.Notes))!.GetMaxLength());
-        var designTimeModel = context.GetService<IDesignTimeModel>().Model;
-        var designTimeOrganization = designTimeModel.FindEntityType(typeof(Organization))!;
 
-        Assert.Single(designTimeOrganization.GetCheckConstraints().Where(x =>
-            x.Name == "CK_Organizations_GovernmentLevel"));
+        Assert.Single(organization.GetCheckConstraints(), x =>
+            x.Name == "CK_Organizations_GovernmentLevel");
     }
 
     [Fact]
     public void AddressAndContactModels_ShouldConfigureFilteredUniquePrimaryIndexes()
     {
         using var context = CreateContext();
-        var address = context.Model.FindEntityType(typeof(OrganizationAddress))!;
-        var contact = context.Model.FindEntityType(typeof(OrganizationContact))!;
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        var address = model.FindEntityType(typeof(OrganizationAddress))!;
+        var contact = model.FindEntityType(typeof(OrganizationContact))!;
 
         Assert.Contains(address.GetIndexes(), x =>
             x.IsUnique && x.Properties.Single().Name == nameof(OrganizationAddress.OrganizationId) &&
@@ -105,11 +110,31 @@ public class ClassHubDbContextModelTests
     public void Relationships_ShouldUseRestrictDeleteBehavior()
     {
         using var context = CreateContext();
-        var model = context.Model;
-        var foreignKeys = model.GetEntityTypes().SelectMany(x => x.GetForeignKeys()).ToArray();
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        var foreignKeys = model.GetEntityTypes()
+            .Where(entityType => entityType.ClrType.Namespace == typeof(Tenant).Namespace)
+            .SelectMany(entityType => entityType.GetForeignKeys())
+            .ToArray();
 
         Assert.NotEmpty(foreignKeys);
         Assert.All(foreignKeys, foreignKey =>
             Assert.Equal(DeleteBehavior.Restrict, foreignKey.DeleteBehavior));
+    }
+
+    [Fact]
+    public void IdentityRelationships_ShouldUseCascadeDeleteBehavior()
+    {
+        using var context = CreateContext();
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        var foreignKeys = model.GetEntityTypes()
+            .Where(entityType => entityType.GetTableName()?.StartsWith("AspNet", StringComparison.Ordinal) == true)
+            .SelectMany(entityType => entityType.GetForeignKeys())
+            .ToArray();
+
+        Assert.NotEmpty(foreignKeys);
+        Assert.All(foreignKeys, foreignKey =>
+            Assert.Equal(DeleteBehavior.Cascade, foreignKey.DeleteBehavior));
     }
 }

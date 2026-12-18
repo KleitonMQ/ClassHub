@@ -56,7 +56,7 @@ public class DependencyInjectionTests
         where TService : class
         where TImplementation : class, TService
     {
-        var descriptor = Assert.Single(services.Where(x => x.ServiceType == typeof(TService)));
+        var descriptor = Assert.Single(services, x => x.ServiceType == typeof(TService));
         Assert.Equal(ServiceLifetime.Scoped, descriptor.Lifetime);
         Assert.Equal(typeof(TImplementation), descriptor.ImplementationType);
     }
