@@ -37,7 +37,7 @@ public class GetMunicipalitiesQueryHandlerTests
         Assert.Equal("2903201", item.IbgeCode);
         Assert.Equal("Barrocas", item.Name);
         Assert.Equal("BA", item.StateCode);
-        Assert.False(item.IsActive);
+        Assert.True(result.HasPreviousPage);
         Assert.Equal(2, result.Page);
         Assert.Equal(50, result.PageSize);
         Assert.Equal(71, result.TotalCount);

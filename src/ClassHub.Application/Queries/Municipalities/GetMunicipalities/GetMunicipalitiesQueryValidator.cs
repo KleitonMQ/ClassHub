@@ -15,7 +15,10 @@ public sealed class GetMunicipalitiesQueryValidator
             .WithMessage("A quantidade por página deve ser 20, 50 ou 100.");
 
         RuleFor(x => x.StateCode)
-            .Must(x => string.IsNullOrWhiteSpace(x) || x.Trim().Length == 2)
+            .Must(x => string.IsNullOrWhiteSpace(x) ||
+                       System.Text.RegularExpressions.Regex.IsMatch(
+                           x.Trim(),
+                           @"^[a-zA-Z]{2}$"))
             .WithMessage("A UF deve conter duas letras.");
     }
 }

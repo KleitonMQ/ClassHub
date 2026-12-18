@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿
+using FluentValidation;
 using MediatR;
 
 namespace ClassHub.Application.Behaviors;
@@ -20,13 +21,19 @@ public sealed class ValidationBehavior<TRequest, TResponse>
         RequestHandlerDelegate<TResponse> next,
         CancellationToken cancellationToken)
     {
-        if (_validators.Any())
-        {
-            var context = new ValidationContext<TRequest>(request);
+        var validators = _validators.ToList();
 
+        if (validators.Count != 0)
+        {
             var validationResults = await Task.WhenAll(
-                _validators.Select(validator =>
-                    validator.ValidateAsync(context, cancellationToken)));
+                validators.Select(validator =>
+                {
+                    var context = new ValidationContext<TRequest>(request);
+
+                    return validator.ValidateAsync(
+                        context,
+                        cancellationToken);
+                }));
 
             var failures = validationResults
                 .SelectMany(result => result.Errors)
@@ -39,6 +46,6 @@ public sealed class ValidationBehavior<TRequest, TResponse>
             }
         }
 
-        return await next();
+        return await next(cancellationToken);
     }
 }

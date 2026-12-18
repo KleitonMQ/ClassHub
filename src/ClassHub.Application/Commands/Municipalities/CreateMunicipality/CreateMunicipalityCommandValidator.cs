@@ -10,12 +10,14 @@ public sealed class CreateMunicipalityCommandValidator
         IMunicipalityRepository repository)
     {
         RuleFor(x => x.IbgeCode)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .Length(7)
             .Matches(@"^\d{7}$")
             .MustAsync(async (code, cancellationToken) =>
                 !await repository.ExistsByIbgeCodeAsync(
-                    code.Trim(), cancellationToken))
+                    code.Trim(),
+                    cancellationToken))
             .WithMessage("Já existe um município com esse código IBGE.");
 
         RuleFor(x => x.Name)
