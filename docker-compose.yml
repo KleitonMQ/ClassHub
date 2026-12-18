@@ -1,3 +1,4 @@
+
 services:
   classhub:
     image: ${DOCKER_REGISTRY-}classhub
@@ -5,6 +6,8 @@ services:
     build:
       context: .
       dockerfile: src/ClassHub/Dockerfile
+    environment:
+        ConnectionStrings__DefaultConnection: "Host=${POSTGRES_HOST};Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
     depends_on:
       postgres:
         condition: service_healthy

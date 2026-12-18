@@ -1,5 +1,10 @@
 <Solution>
   <Project Path="src/ClassHub/ClassHub.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/ClassHub.Application.Tests/ClassHub.Application.Tests.csproj" />
+    <Project Path="tests/ClassHub.Domain.Tests/ClassHub.Domain.Tests.csproj" />
+    <Project Path="tests/ClassHub.Infrastructure.Tests/ClassHub.Infrastructure.Tests.csproj" />
+  </Folder>
   <Project Path="docker-compose.dcproj">
     <Build />
   </Project>

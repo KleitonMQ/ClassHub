@@ -10,4 +10,16 @@
     <ProjectReference Include="..\ClassHub.Domain\ClassHub.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Commands\Organizations\DeactivateOrganization\" />
+    <Folder Include="Commands\Organizations\UpdateOrganization\" />
+    <Folder Include="ViewModels\" />
+    <Folder Include="Validators\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageReference Include="MediatR" Version="15.0.0" />
+  </ItemGroup>
+
 </Project>
