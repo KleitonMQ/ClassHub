@@ -1,5 +1,4 @@
-﻿
-using ClassHub.Application.Interfaces.Repositories;
+﻿using ClassHub.Application.Interfaces.Repositories;
 using ClassHub.Application.Interfaces.Services;
 using ClassHub.Infrastructure.Identity;
 using ClassHub.Infrastructure.Identity.Email;
@@ -10,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Resend;
 using System.Net.Mail;
+using ClassHub.Infrastructure.Identity.Bootstrap;
 
 namespace ClassHub.Infrastructure;
 
@@ -62,6 +62,22 @@ public static class DependencyInjection
         services.AddScoped<
             IEmailSender<ApplicationUser>,
             ResendIdentityEmailSender>();
+
+        // Configurações do Bootstrap do primeiro administrador.
+        services
+            .AddOptions<BootstrapAdminOptions>()
+            .Bind(configuration.GetSection(BootstrapAdminOptions.SectionName))
+            .Validate(
+                options =>
+                    !options.Enabled ||
+                    (!string.IsNullOrWhiteSpace(options.Email) &&
+                     MailAddress.TryCreate(options.Email, out var address) &&
+                     string.Equals(
+                         address.Address,
+                         options.Email,
+                         StringComparison.OrdinalIgnoreCase)),
+                "Quando o bootstrap estiver habilitado, BootstrapAdmin:Email deve conter um endereço de e-mail válido.")
+            .ValidateOnStart();
 
         return services;
     }
