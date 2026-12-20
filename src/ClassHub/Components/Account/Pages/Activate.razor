@@ -1,0 +1,159 @@
+﻿@page "/Account/Activate"
+@attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using ClassHub.Infrastructure.Identity
+
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+
+<PageTitle>Ativar conta - ClassHub</PageTitle>
+
+<h3>Ativação da conta</h3>
+
+@if (!string.IsNullOrWhiteSpace(ErrorMessage))
+{
+    <div class="alert alert-danger">
+        @ErrorMessage
+    </div>
+}
+else if (!IsReady)
+{
+    <p>Validando seu link de ativação...</p>
+}
+else if (IsCompleted)
+{
+    <div class="alert alert-success">
+        Sua conta foi ativada e a senha foi cadastrada.
+        Você já pode acessar o ClassHub.
+    </div>
+
+    <a href="/Account/Login">Ir para o login</a>
+}
+else
+{
+    <p>
+        Seu endereço de e-mail foi confirmado.
+        Agora defina uma senha para acessar o ClassHub.
+    </p>
+
+    <EditForm Model="Model" OnValidSubmit="SetPasswordAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label for="password">Nova senha</label>
+            <InputText id="password"
+                       type="password"
+                       class="form-control"
+                       @bind-Value="Model.Password" />
+        </div>
+
+        <div class="mb-3">
+            <label for="confirmPassword">Confirme a senha</label>
+            <InputText id="confirmPassword"
+                       type="password"
+                       class="form-control"
+                       @bind-Value="Model.ConfirmPassword" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Ativar minha conta
+        </button>
+    </EditForm>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "userId")]
+    public string? UserId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "code")]
+    public string? Code { get; set; }
+
+    private ApplicationUser? User;
+    private bool IsReady;
+    private bool IsCompleted;
+
+    private string? ErrorMessage;
+
+    private PasswordInputModel Model { get; set; } = new();
+
+    // Valida o link e confirma o e-mail antes de permitir a criação da senha.
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId) ||
+            string.IsNullOrWhiteSpace(Code))
+        {
+            ErrorMessage = "O link de ativação é inválido.";
+            return;
+        }
+
+        User = await UserManager.FindByIdAsync(UserId);
+
+        if (User is null)
+        {
+            ErrorMessage = "A conta não foi encontrada.";
+            return;
+        }
+
+        if (await UserManager.HasPasswordAsync(User))
+        {
+            ErrorMessage = "Esta conta já possui uma senha cadastrada.";
+            return;
+        }
+
+        var result = await UserManager.ConfirmEmailAsync(
+            User,
+            Code);
+
+        if (!result.Succeeded)
+        {
+            ErrorMessage =
+                "Não foi possível confirmar o e-mail. " +
+                "O link pode ter expirado ou ser inválido.";
+
+            return;
+        }
+
+        IsReady = true;
+    }
+
+    // Define a senha escolhida pelo próprio administrador.
+    private async Task SetPasswordAsync()
+    {
+        if (User is null || !User.EmailConfirmed)
+        {
+            ErrorMessage = "Não foi possível validar a conta.";
+            return;
+        }
+
+        var result = await UserManager.AddPasswordAsync(
+            User,
+            Model.Password);
+
+        if (!result.Succeeded)
+        {
+            ErrorMessage = string.Join(
+                " ",
+                result.Errors.Select(error => error.Description));
+
+            return;
+        }
+
+        IsCompleted = true;
+    }
+
+    private sealed class PasswordInputModel
+    {
+        [Required(ErrorMessage = "Informe uma senha.")]
+        [MinLength(10, ErrorMessage = "A senha deve ter pelo menos 10 caracteres.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Confirme sua senha.")]
+        [Compare(
+            nameof(Password),
+            ErrorMessage = "As senhas não coincidem.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+    }
+}

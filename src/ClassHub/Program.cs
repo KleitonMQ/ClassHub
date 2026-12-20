@@ -7,6 +7,7 @@ using ClassHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ClassHub.Infrastructure.Identity.Bootstrap;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -82,6 +83,14 @@ builder.Services.AddAuthentication(options =>
 
 var app = builder.Build();
 
+// Executa o provisionamento inicial do PlatformAdmin.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var bootstrapper = scope.ServiceProvider
+        .GetRequiredService<PlatformAdminBootstrapper>();
+
+    await bootstrapper.RunAsync();
+}
 // Pipeline HTTP.
 if (!app.Environment.IsDevelopment())
 {

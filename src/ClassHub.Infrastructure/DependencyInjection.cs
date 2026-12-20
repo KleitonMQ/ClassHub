@@ -63,6 +63,9 @@ public static class DependencyInjection
             IEmailSender<ApplicationUser>,
             ResendIdentityEmailSender>();
 
+        // Serviço responsável pelo bootstrap do primeiro administrador.
+        services.AddScoped<PlatformAdminBootstrapper>();
+
         // Configurações do Bootstrap do primeiro administrador.
         services
             .AddOptions<BootstrapAdminOptions>()
@@ -77,6 +80,16 @@ public static class DependencyInjection
                          options.Email,
                          StringComparison.OrdinalIgnoreCase)),
                 "Quando o bootstrap estiver habilitado, BootstrapAdmin:Email deve conter um endereço de e-mail válido.")
+            .Validate(
+                options =>
+                    !options.Enabled ||
+                    (Uri.TryCreate(
+                        options.PublicBaseUrl,
+                        UriKind.Absolute,
+                        out var uri) &&
+                     (uri.Scheme == Uri.UriSchemeHttps ||
+                      uri.Scheme == Uri.UriSchemeHttp)),
+                "Quando o bootstrap estiver habilitado, BootstrapAdmin:PublicBaseUrl deve conter uma URL HTTP ou HTTPS válida.")
             .ValidateOnStart();
 
         return services;
