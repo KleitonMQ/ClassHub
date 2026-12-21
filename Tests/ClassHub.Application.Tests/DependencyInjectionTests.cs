@@ -1,5 +1,9 @@
 using ClassHub.Application;
 using ClassHub.Application.Commands.Organizations.CreateOrganization;
+using ClassHub.Application.Commands.Municipalities.UpdateMunicipality;
+using ClassHub.Application.Commands.Municipalities.ActivateMunicipality;
+using ClassHub.Application.Commands.Municipalities.DeactivateMunicipality;
+using ClassHub.Application.Commands.Organizations.UpdateOrganization;
 using ClassHub.Application.Interfaces.Repositories;
 using ClassHub.Application.Interfaces.Services;
 using FluentValidation;
@@ -30,6 +34,18 @@ public class DependencyInjectionTests
         Assert.NotNull(provider.GetRequiredService<
             IRequestHandler<CreateOrganizationCommand, Guid>>());
         Assert.NotEmpty(provider.GetServices<IValidator<CreateOrganizationCommand>>());
+        Assert.NotNull(provider.GetRequiredService<
+            IRequestHandler<UpdateMunicipalityCommand, Unit>>());
+        Assert.NotEmpty(provider.GetServices<IValidator<UpdateMunicipalityCommand>>());
+        Assert.NotNull(provider.GetRequiredService<
+            IRequestHandler<ActivateMunicipalityCommand, Unit>>());
+        Assert.NotEmpty(provider.GetServices<IValidator<ActivateMunicipalityCommand>>());
+        Assert.NotNull(provider.GetRequiredService<
+            IRequestHandler<DeactivateMunicipalityCommand, Unit>>());
+        Assert.NotEmpty(provider.GetServices<IValidator<DeactivateMunicipalityCommand>>());
+        Assert.NotNull(provider.GetRequiredService<
+            IRequestHandler<UpdateOrganizationCommand, Unit>>());
+        Assert.NotEmpty(provider.GetServices<IValidator<UpdateOrganizationCommand>>());
 
         var mediator = provider.GetRequiredService<IMediator>();
         var exception = await Assert.ThrowsAsync<ValidationException>(

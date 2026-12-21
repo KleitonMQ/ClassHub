@@ -126,4 +126,74 @@ public class Organization
 
         Contacts.Add(contact);
     }
+
+    public void Update(
+        string name,
+        OrganizationType type,
+        GovernmentLevel? governmentLevel = null,
+        string? legalName = null,
+        string? cnpj = null,
+        string? email = null,
+        string? website = null,
+        string? notes = null)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException(
+                "O nome da organização é obrigatório.",
+                nameof(name));
+
+        if (name.Trim().Length > 200)
+            throw new ArgumentException(
+                "O nome da organização não pode ultrapassar 200 caracteres.",
+                nameof(name));
+
+        if (!Enum.IsDefined(type))
+            throw new ArgumentException(
+                "Tipo de organização inválido.",
+                nameof(type));
+
+        if (governmentLevel.HasValue &&
+            type != OrganizationType.PublicAdministration)
+        {
+            throw new ArgumentException(
+                "O nível governamental só pode ser informado para organizações públicas.",
+                nameof(governmentLevel));
+        }
+
+        if (governmentLevel.HasValue &&
+            !Enum.IsDefined(governmentLevel.Value))
+        {
+            throw new ArgumentException(
+                "Nível governamental inválido.",
+                nameof(governmentLevel));
+        }
+
+        Name = name.Trim();
+        Type = type;
+        GovernmentLevel = governmentLevel;
+
+        LegalName = NormalizeOptionalValue(legalName);
+        Cnpj = NormalizeOptionalValue(cnpj);
+        Email = NormalizeOptionalValue(email);
+        Website = NormalizeOptionalValue(website);
+        Notes = NormalizeOptionalValue(notes);
+
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Suspende temporariamente a organização.
+    /// Somente organizações ativas podem ser suspensas.
+    /// </summary>
+    public void Suspend()
+    {
+        if (Status != OrganizationStatus.Active)
+        {
+            throw new InvalidOperationException(
+                "Somente organizações ativas podem ser suspensas.");
+        }
+
+        Status = OrganizationStatus.Suspended;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
 }

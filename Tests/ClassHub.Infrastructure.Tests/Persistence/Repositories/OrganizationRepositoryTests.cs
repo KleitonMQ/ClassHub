@@ -24,6 +24,30 @@ public class OrganizationRepositoryTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
+    public async Task ExistsByCnpjForOtherOrganizationAsync_ShouldExcludeCurrentOrganizationAndScopeTenant()
+    {
+        await using var context = fixture.CreateContext();
+        var cnpj = TestData.NewCnpj();
+        var (tenant, _, organization) = await TestData.AddOrganizationGraphAsync(
+            context, cnpj: cnpj, includeAddress: false, includeContact: false);
+        var repository = new OrganizationRepository(context);
+
+        var belongsToOtherOrganization = await repository.ExistsByCnpjForOtherOrganizationAsync(
+            tenant.Id, cnpj, Guid.NewGuid());
+        var belongsToCurrentOrganization = await repository.ExistsByCnpjForOtherOrganizationAsync(
+            tenant.Id, cnpj, organization.Id);
+        var existsOnlyInDifferentTenant = await repository.ExistsByCnpjForOtherOrganizationAsync(
+            Guid.NewGuid(), cnpj, Guid.NewGuid());
+        var cnpjDoesNotExist = await repository.ExistsByCnpjForOtherOrganizationAsync(
+            tenant.Id, TestData.NewCnpj(), Guid.NewGuid());
+
+        Assert.True(belongsToOtherOrganization);
+        Assert.False(belongsToCurrentOrganization);
+        Assert.False(existsOnlyInDifferentTenant);
+        Assert.False(cnpjDoesNotExist);
+    }
+
+    [Fact]
     public async Task ExistsByCodeAsync_ShouldBeScopedToTenant()
     {
         await using var context = fixture.CreateContext();

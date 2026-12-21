@@ -153,4 +153,19 @@ public sealed class OrganizationRepository : IOrganizationRepository
             pageSize,
             totalCount);
     }
+
+
+    public async Task<bool> ExistsByCnpjForOtherOrganizationAsync(
+        Guid tenantId,
+        string cnpj,
+        Guid organizationId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Organizations
+            .AnyAsync(
+                x => x.TenantId == tenantId &&
+                     x.Cnpj == cnpj &&
+                     x.Id != organizationId,
+                cancellationToken);
+    }
 }

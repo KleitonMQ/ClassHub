@@ -424,4 +424,244 @@ public class OrganizationTests
         Assert.Contains(firstContact, organization.Contacts);
         Assert.Contains(secondContact, organization.Contacts);
     }
+
+    [Fact]
+    public void Update_WithValidData_ShouldNormalizeFieldsPreserveIdentityAndSetUpdatedAt()
+    {
+        var organization = new Organization(
+            Guid.NewGuid(), "ORG000001", "Nome antigo",
+            OrganizationType.EducationalInstitution,
+            legalName: "Razão antiga", cnpj: "12345678000199",
+            email: "antigo@example.test", website: "https://old.example.test",
+            notes: "Notas antigas");
+        var tenantId = organization.TenantId;
+        var id = organization.Id;
+        var createdAt = organization.CreatedAt;
+        var address = new OrganizationAddress(
+            organization.Id, Guid.NewGuid(), OrganizationAddressType.Headquarters,
+            "Rua Principal", isPrimary: true);
+        var contact = new OrganizationContact(
+            organization.Id, OrganizationContactType.Email, "old@example.test", isPrimary: true);
+        organization.AddAddress(address);
+        organization.AddContact(contact);
+        var beforeUpdate = DateTimeOffset.UtcNow;
+
+        organization.Update(
+            " Nome novo ", OrganizationType.PublicAdministration, GovernmentLevel.State,
+            " Razão nova ", " 12345678000199 ", " novo@example.test ",
+            " https://new.example.test ", " Notas novas ");
+
+        Assert.Equal(id, organization.Id);
+        Assert.Equal(tenantId, organization.TenantId);
+        Assert.Equal("ORG000001", organization.Code);
+        Assert.Equal(createdAt, organization.CreatedAt);
+        Assert.Equal(OrganizationStatus.Active, organization.Status);
+        Assert.Equal("Nome novo", organization.Name);
+        Assert.Equal(OrganizationType.PublicAdministration, organization.Type);
+        Assert.Equal(GovernmentLevel.State, organization.GovernmentLevel);
+        Assert.Equal("Razão nova", organization.LegalName);
+        Assert.Equal("12345678000199", organization.Cnpj);
+        Assert.Equal("novo@example.test", organization.Email);
+        Assert.Equal("https://new.example.test", organization.Website);
+        Assert.Equal("Notas novas", organization.Notes);
+        Assert.Same(address, Assert.Single(organization.Addresses));
+        Assert.Same(contact, Assert.Single(organization.Contacts));
+        Assert.NotNull(organization.UpdatedAt);
+        Assert.Equal(TimeSpan.Zero, organization.UpdatedAt!.Value.Offset);
+        Assert.True(organization.UpdatedAt >= beforeUpdate);
+    }
+
+    [Fact]
+    public void Update_WithBlankOptionalFields_ShouldNormalizeThemToNull()
+    {
+        var organization = CreateOrganization();
+
+        organization.Update(
+            "Nome novo", OrganizationType.EducationalInstitution,
+            legalName: " ", cnpj: null, email: "", website: "  ", notes: null);
+
+        Assert.Null(organization.LegalName);
+        Assert.Null(organization.Cnpj);
+        Assert.Null(organization.Email);
+        Assert.Null(organization.Website);
+        Assert.Null(organization.Notes);
+        Assert.NotNull(organization.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Update_WithMissingName_ShouldThrowWithoutChangingOrganization(string? name)
+    {
+        var organization = CreateOrganization();
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => organization.Update(name!, OrganizationType.Other));
+
+        Assert.Equal("name", exception.ParamName);
+        Assert.Equal("Organização de Teste", organization.Name);
+        Assert.Null(organization.UpdatedAt);
+    }
+
+    [Fact]
+    public void Update_WithNameLongerThan200Characters_ShouldThrow()
+    {
+        var organization = CreateOrganization();
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => organization.Update(new string('n', 201), OrganizationType.Other));
+
+        Assert.Equal("name", exception.ParamName);
+        Assert.Equal("Organização de Teste", organization.Name);
+        Assert.Null(organization.UpdatedAt);
+    }
+
+    [Fact]
+    public void Update_WithNameAtMaximumLength_ShouldSucceed()
+    {
+        var organization = CreateOrganization();
+        var name = new string('n', 200);
+
+        organization.Update(name, OrganizationType.Other);
+
+        Assert.Equal(name, organization.Name);
+    }
+
+    [Fact]
+    public void Update_WithUndefinedType_ShouldThrowWithoutChangingOrganization()
+    {
+        var organization = CreateOrganization();
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => organization.Update("Nome novo", (OrganizationType)999));
+
+        Assert.Equal("type", exception.ParamName);
+        Assert.Equal("Organização de Teste", organization.Name);
+        Assert.Null(organization.UpdatedAt);
+    }
+
+    [Fact]
+    public void Update_WithGovernmentLevelForNonPublicType_ShouldThrowWithoutChangingOrganization()
+    {
+        var organization = CreateOrganization();
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => organization.Update(
+                "Nome novo", OrganizationType.EducationalInstitution,
+                GovernmentLevel.Municipal));
+
+        Assert.Equal("governmentLevel", exception.ParamName);
+        Assert.Equal("Organização de Teste", organization.Name);
+        Assert.Null(organization.UpdatedAt);
+    }
+
+    [Fact]
+    public void Update_WithUndefinedGovernmentLevel_ShouldThrowWithoutChangingOrganization()
+    {
+        var organization = CreateOrganization();
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => organization.Update(
+                "Nome novo", OrganizationType.PublicAdministration,
+                (GovernmentLevel)999));
+
+        Assert.Equal("governmentLevel", exception.ParamName);
+        Assert.Equal("Organização de Teste", organization.Name);
+        Assert.Null(organization.UpdatedAt);
+    }
+
+    [Fact]
+    public void Suspend_WhenOrganizationIsActive_ShouldChangeStatusToSuspended()
+    {
+        // Arrange
+        var organization = CreateOrganization();
+
+        // Act
+        organization.Suspend();
+
+        // Assert
+        Assert.Equal(OrganizationStatus.Suspended, organization.Status);
+        Assert.NotNull(organization.UpdatedAt);
+    }
+
+    [Fact]
+    public void Suspend_WhenOrganizationIsAlreadySuspended_ShouldThrow()
+    {
+        // Arrange
+        var organization = CreateOrganization();
+        organization.Suspend();
+
+        // Act
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => organization.Suspend());
+
+        // Assert
+        Assert.Equal(
+            "Somente organizações ativas podem ser suspensas.",
+            exception.Message);
+    }
+
+    [Fact]
+    public void Suspend_WhenOrganizationIsInactive_ShouldThrow()
+    {
+        // Arrange
+        var organization = CreateOrganization();
+
+        // Inativação será implementada na próxima etapa.
+        // Por enquanto, simulamos o estado para testar a regra.
+        SetStatus(organization, OrganizationStatus.Inactive);
+
+        // Act
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => organization.Suspend());
+
+        // Assert
+        Assert.Equal(
+            "Somente organizações ativas podem ser suspensas.",
+            exception.Message);
+    }
+
+    [Fact]
+    public void Suspend_ShouldPreserveOrganizationData()
+    {
+        // Arrange
+        var organization = CreateOrganization();
+
+        var originalId = organization.Id;
+        var originalTenantId = organization.TenantId;
+        var originalCode = organization.Code;
+        var originalName = organization.Name;
+        var originalCreatedAt = organization.CreatedAt;
+
+        // Act
+        organization.Suspend();
+
+        // Assert
+        Assert.Equal(originalId, organization.Id);
+        Assert.Equal(originalTenantId, organization.TenantId);
+        Assert.Equal(originalCode, organization.Code);
+        Assert.Equal(originalName, organization.Name);
+        Assert.Equal(originalCreatedAt, organization.CreatedAt);
+    }
+
+    private static Organization CreateOrganization()
+    {
+        return new Organization(
+            Guid.NewGuid(),
+            "ORG000001",
+            "Organização de Teste",
+            OrganizationType.EducationalInstitution);
+    }
+
+    private static void SetStatus(
+        Organization organization,
+        OrganizationStatus status)
+    {
+        var property = typeof(Organization).GetProperty(nameof(Organization.Status));
+
+        Assert.NotNull(property);
+
+        property.SetValue(organization, status);
+    }
 }

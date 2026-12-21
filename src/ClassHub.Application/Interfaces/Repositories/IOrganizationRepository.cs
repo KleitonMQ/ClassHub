@@ -33,4 +33,10 @@ public interface IOrganizationRepository
     Task UpdateAsync(
         Organization organization,
         CancellationToken cancellationToken = default);
+
+    Task<bool> ExistsByCnpjForOtherOrganizationAsync(
+        Guid tenantId,
+        string cnpj,
+        Guid organizationId,
+        CancellationToken cancellationToken = default);
 }

@@ -166,4 +166,150 @@ public class MunicipalityTests
         Assert.Equal("stateCode", exception.ParamName);
     }
 
+    [Fact]
+    public void Update_WithValidData_ShouldNormalizeValuesPreserveIbgeCodeAndSetUpdatedAt()
+    {
+        var municipality = new Municipality("2903201", "Nome antigo", "BA");
+        var createdAt = municipality.CreatedAt;
+        var beforeUpdate = DateTimeOffset.UtcNow;
+
+        municipality.Update(" Nome novo ", " se ");
+
+        Assert.Equal("2903201", municipality.IbgeCode);
+        Assert.Equal("Nome novo", municipality.Name);
+        Assert.Equal("SE", municipality.StateCode);
+        Assert.Equal(createdAt, municipality.CreatedAt);
+        Assert.NotNull(municipality.UpdatedAt);
+        Assert.Equal(TimeSpan.Zero, municipality.UpdatedAt!.Value.Offset);
+        Assert.True(municipality.UpdatedAt >= beforeUpdate);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Update_WithMissingName_ShouldThrowWithoutChangingMunicipality(string? name)
+    {
+        var municipality = new Municipality("2903201", "Nome antigo", "BA");
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => municipality.Update(name!, "SE"));
+
+        Assert.Equal("name", exception.ParamName);
+        Assert.Equal("Nome antigo", municipality.Name);
+        Assert.Equal("BA", municipality.StateCode);
+        Assert.Null(municipality.UpdatedAt);
+    }
+
+    [Fact]
+    public void Update_WithNameLongerThan150Characters_ShouldThrow()
+    {
+        var municipality = new Municipality("2903201", "Nome antigo", "BA");
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => municipality.Update(new string('a', 151), "SE"));
+
+        Assert.Equal("name", exception.ParamName);
+        Assert.Equal("Nome antigo", municipality.Name);
+        Assert.Null(municipality.UpdatedAt);
+    }
+
+    [Fact]
+    public void Update_WithNameAtMaximumLength_ShouldSucceed()
+    {
+        var municipality = new Municipality("2903201", "Nome antigo", "BA");
+        var name = new string('a', 150);
+
+        municipality.Update(name, "SE");
+
+        Assert.Equal(name, municipality.Name);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Update_WithMissingStateCode_ShouldThrowWithoutChangingMunicipality(string? stateCode)
+    {
+        var municipality = new Municipality("2903201", "Nome antigo", "BA");
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => municipality.Update("Nome novo", stateCode!));
+
+        Assert.Equal("stateCode", exception.ParamName);
+        Assert.Equal("Nome antigo", municipality.Name);
+        Assert.Equal("BA", municipality.StateCode);
+        Assert.Null(municipality.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData("B")]
+    [InlineData("BAH")]
+    [InlineData("B1")]
+    [InlineData("1A")]
+    public void Update_WithInvalidStateCode_ShouldThrow(string stateCode)
+    {
+        var municipality = new Municipality("2903201", "Nome antigo", "BA");
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => municipality.Update("Nome novo", stateCode));
+
+        Assert.Equal("stateCode", exception.ParamName);
+        Assert.Equal("Nome antigo", municipality.Name);
+        Assert.Null(municipality.UpdatedAt);
+    }
+
+    [Fact]
+    public void Activate_WhenInactive_ShouldSetActiveAndUpdatedAt()
+    {
+        var municipality = new Municipality("2903201", "Barrocas", "BA");
+        municipality.Deactivate();
+        var beforeActivation = DateTimeOffset.UtcNow;
+
+        municipality.Activate();
+
+        Assert.True(municipality.IsActive);
+        Assert.NotNull(municipality.UpdatedAt);
+        Assert.Equal(TimeSpan.Zero, municipality.UpdatedAt!.Value.Offset);
+        Assert.True(municipality.UpdatedAt >= beforeActivation);
+    }
+
+    [Fact]
+    public void Activate_WhenAlreadyActive_ShouldNotChangeUpdatedAt()
+    {
+        var municipality = new Municipality("2903201", "Barrocas", "BA");
+
+        municipality.Activate();
+
+        Assert.True(municipality.IsActive);
+        Assert.Null(municipality.UpdatedAt);
+    }
+
+    [Fact]
+    public void Deactivate_WhenActive_ShouldSetInactiveAndUpdatedAt()
+    {
+        var municipality = new Municipality("2903201", "Barrocas", "BA");
+        var beforeDeactivation = DateTimeOffset.UtcNow;
+
+        municipality.Deactivate();
+
+        Assert.False(municipality.IsActive);
+        Assert.NotNull(municipality.UpdatedAt);
+        Assert.Equal(TimeSpan.Zero, municipality.UpdatedAt!.Value.Offset);
+        Assert.True(municipality.UpdatedAt >= beforeDeactivation);
+    }
+
+    [Fact]
+    public void Deactivate_WhenAlreadyInactive_ShouldNotChangeUpdatedAt()
+    {
+        var municipality = new Municipality("2903201", "Barrocas", "BA");
+        municipality.Deactivate();
+        var updatedAt = municipality.UpdatedAt;
+
+        municipality.Deactivate();
+
+        Assert.False(municipality.IsActive);
+        Assert.Equal(updatedAt, municipality.UpdatedAt);
+    }
+
 }

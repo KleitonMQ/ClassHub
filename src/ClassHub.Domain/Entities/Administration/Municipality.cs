@@ -53,4 +53,66 @@ public class Municipality
 
     public ICollection<OrganizationAddress> OrganizationAddresses { get; private set; }
         = new List<OrganizationAddress>();
+
+
+    /// <summary>
+    /// Atualiza o nome e a UF do município.
+    /// O código IBGE permanece inalterado para preservar sua identificação.
+    /// </summary>
+    public void Update(string name, string stateCode)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException(
+                "O nome do município é obrigatório.",
+                nameof(name));
+
+        if (string.IsNullOrWhiteSpace(stateCode))
+            throw new ArgumentException(
+                "A UF é obrigatória.",
+                nameof(stateCode));
+
+        name = name.Trim();
+        stateCode = stateCode.Trim();
+
+        if (name.Length > 150)
+            throw new ArgumentException(
+                "O nome do município não pode ultrapassar 150 caracteres.",
+                nameof(name));
+
+        if (stateCode.Length != 2 || !stateCode.All(char.IsLetter))
+            throw new ArgumentException(
+                "A UF deve conter exatamente 2 letras.",
+                nameof(stateCode));
+
+        Name = name;
+        StateCode = stateCode.ToUpperInvariant();
+
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Ativa o município.
+    /// Se já estiver ativo, nenhuma alteração será realizada.
+    /// </summary>
+    public void Activate()
+    {
+        if (IsActive)
+            return;
+
+        IsActive = true;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Desativa o município sem excluir seus dados ou vínculos.
+    /// Se já estiver inativo, nenhuma alteração será realizada.
+    /// </summary>
+    public void Deactivate()
+    {
+        if (!IsActive)
+            return;
+
+        IsActive = false;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
 }
