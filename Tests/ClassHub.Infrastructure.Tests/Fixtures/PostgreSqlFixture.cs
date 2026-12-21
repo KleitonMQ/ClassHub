@@ -38,11 +38,13 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         await context.Database.MigrateAsync();
     }
 
+    public string ConnectionString => _container.GetConnectionString();
+
     public ClassHubDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<ClassHubDbContext>()
             .UseApplicationServiceProvider(_identityServiceProvider)
-            .UseNpgsql(_container.GetConnectionString())
+            .UseNpgsql(ConnectionString)
             .Options;
 
         return new ClassHubDbContext(options);

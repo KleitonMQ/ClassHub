@@ -4,8 +4,10 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
 @using ClassHub.Infrastructure.Identity
+@using ClassHub.Infrastructure.Identity.Activation
 
 @inject UserManager<ApplicationUser> UserManager
+@inject AccountActivationService ActivationService
 @inject NavigationManager Navigation
 
 <PageTitle>Ativar conta - ClassHub</PageTitle>
@@ -14,24 +16,40 @@
 
 @if (!string.IsNullOrWhiteSpace(ErrorMessage))
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         @ErrorMessage
     </div>
 }
-else if (!IsReady)
+
+@if (!IsReady && string.IsNullOrWhiteSpace(ErrorMessage))
 {
     <p>Validando seu link de ativação...</p>
 }
 else if (IsCompleted)
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success" role="alert">
         Sua conta foi ativada e a senha foi cadastrada.
         Você já pode acessar o ClassHub.
     </div>
 
     <a href="/Account/Login">Ir para o login</a>
 }
-else
+else if (IsReady && !IsEmailConfirmed)
+{
+    <p>
+        Recebemos sua solicitação de ativação do ClassHub.
+        Clique no botão abaixo para confirmar seu endereço de e-mail
+        e continuar com a configuração da sua conta.
+    </p>
+
+    <button type="button"
+            class="btn btn-primary"
+            @onclick="ConfirmEmailAsync"
+            disabled="@IsProcessing">
+        @(IsProcessing ? "Confirmando..." : "Confirmar e continuar")
+    </button>
+}
+else if (IsReady && IsEmailConfirmed)
 {
     <p>
         Seu endereço de e-mail foi confirmado.
@@ -47,6 +65,7 @@ else
             <InputText id="password"
                        type="password"
                        class="form-control"
+                       autocomplete="new-password"
                        @bind-Value="Model.Password" />
         </div>
 
@@ -55,11 +74,14 @@ else
             <InputText id="confirmPassword"
                        type="password"
                        class="form-control"
+                       autocomplete="new-password"
                        @bind-Value="Model.ConfirmPassword" />
         </div>
 
-        <button type="submit" class="btn btn-primary">
-            Ativar minha conta
+        <button type="submit"
+                class="btn btn-primary"
+                disabled="@IsProcessing">
+            @(IsProcessing ? "Salvando..." : "Ativar minha conta")
         </button>
     </EditForm>
 }
@@ -72,14 +94,18 @@ else
     public string? Code { get; set; }
 
     private ApplicationUser? User;
+
     private bool IsReady;
+    private bool IsEmailConfirmed;
     private bool IsCompleted;
+    private bool IsProcessing;
 
     private string? ErrorMessage;
 
     private PasswordInputModel Model { get; set; } = new();
 
-    // Valida o link e confirma o e-mail antes de permitir a criação da senha.
+    // Apenas valida os dados básicos do link e localiza a conta.
+    // Nenhuma confirmação de e-mail acontece durante a abertura da página.
     protected override async Task OnInitializedAsync()
     {
         if (string.IsNullOrWhiteSpace(UserId) ||
@@ -103,45 +129,69 @@ else
             return;
         }
 
-        var result = await UserManager.ConfirmEmailAsync(
-            User,
-            Code);
-
-        if (!result.Succeeded)
-        {
-            ErrorMessage =
-                "Não foi possível confirmar o e-mail. " +
-                "O link pode ter expirado ou ser inválido.";
-
-            return;
-        }
+        // Se o e-mail já estiver confirmado, permite continuar
+        // diretamente para a definição da senha.
+        IsEmailConfirmed = User.EmailConfirmed;
 
         IsReady = true;
+    }
+
+    // Confirma o e-mail somente após a ação explícita do usuário.
+    private async Task ConfirmEmailAsync()
+    {
+        if (IsProcessing || User is null)
+            return;
+
+        IsProcessing = true;
+        ErrorMessage = null;
+
+        try
+        {
+            var result = await ActivationService.ConfirmEmailAsync(User.Id, Code);
+
+            if (!result.Succeeded)
+            {
+                ErrorMessage = string.Join(" ", result.Errors);
+                return;
+            }
+
+            User.EmailConfirmed = true;
+            IsEmailConfirmed = true;
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
     }
 
     // Define a senha escolhida pelo próprio administrador.
     private async Task SetPasswordAsync()
     {
-        if (User is null || !User.EmailConfirmed)
+        if (IsProcessing || User is null || !User.EmailConfirmed)
         {
             ErrorMessage = "Não foi possível validar a conta.";
             return;
         }
 
-        var result = await UserManager.AddPasswordAsync(
-            User,
-            Model.Password);
+        IsProcessing = true;
+        ErrorMessage = null;
 
-        if (!result.Succeeded)
+        try
         {
-            ErrorMessage = string.Join(
-                " ",
-                result.Errors.Select(error => error.Description));
+            var result = await ActivationService.SetPasswordAsync(User.Id, Model.Password);
 
-            return;
+            if (!result.Succeeded)
+            {
+                ErrorMessage = string.Join(" ", result.Errors);
+                return;
+            }
+
+            IsCompleted = true;
         }
-
-        IsCompleted = true;
+        finally
+        {
+            IsProcessing = false;
+        }
     }
 
     private sealed class PasswordInputModel

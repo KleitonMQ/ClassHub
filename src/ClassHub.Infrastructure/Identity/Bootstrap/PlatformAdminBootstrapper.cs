@@ -1,7 +1,9 @@
-﻿using ClassHub.Infrastructure.Identity.Email;
+﻿
+using ClassHub.Infrastructure.Identity.Email;
 using ClassHub.Infrastructure.Identity.Roles;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace ClassHub.Infrastructure.Identity.Bootstrap;
@@ -32,9 +34,6 @@ public sealed class PlatformAdminBootstrapper
         if (!_options.Enabled)
             return;
 
-        // Garante que a role PlatformAdmin exista.
-        await EnsurePlatformAdminRoleAsync();
-
         // Verifica se já existe algum administrador da plataforma.
         var administrators = await _userManager.GetUsersInRoleAsync(
             ClassHubRoles.PlatformAdmin);
@@ -52,19 +51,18 @@ public sealed class PlatformAdminBootstrapper
             return;
         }
 
-        // Procura uma conta com o e-mail configurado.
-        var existingUser = await _userManager.FindByEmailAsync(
-            _options.Email);
+        // Verifica se já existe qualquer usuário cadastrado no sistema.
+        // Se existir, não cria automaticamente um novo PlatformAdmin.
+        // Isso impede que o bootstrap seja executado novamente
+        // quando o sistema já possui usuários cadastrados.
+        var hasAnyUser = await _userManager.Users
+            .AnyAsync(cancellationToken);
 
-        // Não devemos transformar automaticamente uma conta existente
-        // em administrador da plataforma.
-        if (existingUser is not null)
-        {
-            throw new InvalidOperationException(
-                $"Já existe uma conta com o e-mail '{_options.Email}', " +
-                "mas ela não possui a função PlatformAdmin. " +
-                "O bootstrap foi interrompido por segurança.");
-        }
+        if (hasAnyUser)
+            return;
+
+        // Garante que a role PlatformAdmin exista.
+        await EnsurePlatformAdminRoleAsync();
 
         // Cria o usuário sem senha.
         // A senha será definida pelo próprio administrador na ativação.

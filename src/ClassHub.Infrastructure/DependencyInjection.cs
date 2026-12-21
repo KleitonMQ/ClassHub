@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Resend;
 using System.Net.Mail;
 using ClassHub.Infrastructure.Identity.Bootstrap;
+using ClassHub.Infrastructure.Identity.Activation;
 
 namespace ClassHub.Infrastructure;
 
@@ -65,6 +66,7 @@ public static class DependencyInjection
 
         // Serviço responsável pelo bootstrap do primeiro administrador.
         services.AddScoped<PlatformAdminBootstrapper>();
+        services.AddScoped<AccountActivationService>();
 
         // Configurações do Bootstrap do primeiro administrador.
         services
