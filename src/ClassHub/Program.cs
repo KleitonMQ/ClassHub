@@ -8,8 +8,34 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ClassHub.Infrastructure.Identity.Bootstrap;
+using ClassHub.Infrastructure.Identity.Tokens;
+using Microsoft.AspNetCore.DataProtection;
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Proteção de dados utilizados pelo Identity,
+// cookies, tokens de ativação e antiforgery.
+var dataProtectionKeysPath =
+    builder.Configuration["DataProtection:KeysPath"];
+
+if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    if (!Path.IsPathFullyQualified(dataProtectionKeysPath))
+    {
+        throw new InvalidOperationException(
+            "O diretório das chaves de Data Protection " +
+            "deve possuir um caminho absoluto.");
+    }
+
+    var keysDirectory = Directory.CreateDirectory(
+        dataProtectionKeysPath);
+
+    builder.Services
+        .AddDataProtection()
+        .SetApplicationName("ClassHub")
+        .PersistKeysToFileSystem(keysDirectory);
+}
 
 // Componentes Razor e Blazor.
 builder.Services.AddRazorComponents()
@@ -57,7 +83,8 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ClassHubDbContext>()
     .AddSignInManager()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddClassHubTokenProviders(builder.Configuration);
 
 // Cookies de autenticação.
 builder.Services.ConfigureApplicationCookie(options =>
@@ -106,6 +133,9 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Valida os tokens antifalsificação dos formulários.
+app.UseAntiforgery();
 
 app.MapStaticAssets();
 

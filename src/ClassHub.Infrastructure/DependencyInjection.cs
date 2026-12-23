@@ -66,7 +66,10 @@ public static class DependencyInjection
 
         // Serviço responsável pelo bootstrap do primeiro administrador.
         services.AddScoped<PlatformAdminBootstrapper>();
+
+        // Serviços responsáveis pela ativação das contas.
         services.AddScoped<AccountActivationService>();
+        services.AddScoped<AccountActivationResendService>();
 
         // Configurações do Bootstrap do primeiro administrador.
         services

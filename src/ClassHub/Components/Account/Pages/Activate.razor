@@ -1,4 +1,5 @@
 ﻿@page "/Account/Activate"
+
 @attribute [Microsoft.AspNetCore.Authorization.AllowAnonymous]
 
 @using System.ComponentModel.DataAnnotations
@@ -8,83 +9,186 @@
 
 @inject UserManager<ApplicationUser> UserManager
 @inject AccountActivationService ActivationService
-@inject NavigationManager Navigation
 
-<PageTitle>Ativar conta - ClassHub</PageTitle>
+<PageTitle>Ativação de conta - ClassHub</PageTitle>
 
-<h3>Ativação da conta</h3>
+<div class="row justify-content-center mt-5">
+    <div class="col-12 col-md-8 col-lg-5">
 
-@if (!string.IsNullOrWhiteSpace(ErrorMessage))
-{
-    <div class="alert alert-danger" role="alert">
-        @ErrorMessage
-    </div>
-}
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
 
-@if (!IsReady && string.IsNullOrWhiteSpace(ErrorMessage))
-{
-    <p>Validando seu link de ativação...</p>
-}
-else if (IsCompleted)
-{
-    <div class="alert alert-success" role="alert">
-        Sua conta foi ativada e a senha foi cadastrada.
-        Você já pode acessar o ClassHub.
-    </div>
+                <h3 class="mb-3">
+                    Ativação de conta
+                </h3>
 
-    <a href="/Account/Login">Ir para o login</a>
-}
-else if (IsReady && !IsEmailConfirmed)
-{
-    <p>
-        Recebemos sua solicitação de ativação do ClassHub.
-        Clique no botão abaixo para confirmar seu endereço de e-mail
-        e continuar com a configuração da sua conta.
-    </p>
+                @if (Errors.Count > 0)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @foreach (var error in Errors)
+                        {
+                            <div>@error</div>
+                        }
+                    </div>
+                }
 
-    <button type="button"
-            class="btn btn-primary"
-            @onclick="ConfirmEmailAsync"
-            disabled="@IsProcessing">
-        @(IsProcessing ? "Confirmando..." : "Confirmar e continuar")
-    </button>
-}
-else if (IsReady && IsEmailConfirmed)
-{
-    <p>
-        Seu endereço de e-mail foi confirmado.
-        Agora defina uma senha para acessar o ClassHub.
-    </p>
+                @if (IsCompleted)
+                {
+                    <div class="alert alert-success" role="alert">
+                        Sua conta foi ativada e sua senha
+                        foi cadastrada com sucesso.
+                    </div>
 
-    <EditForm Model="Model" OnValidSubmit="SetPasswordAsync">
-        <DataAnnotationsValidator />
-        <ValidationSummary />
+                    <a href="Account/Login"
+                       class="btn btn-primary w-100">
+                        Ir para o login
+                    </a>
+                }
+                else if (!IsReady)
+                {
+                    <p>
+                        Não foi possível continuar a ativação
+                        desta conta.
+                    </p>
 
-        <div class="mb-3">
-            <label for="password">Nova senha</label>
-            <InputText id="password"
-                       type="password"
-                       class="form-control"
-                       autocomplete="new-password"
-                       @bind-Value="Model.Password" />
+                    <a href="Account/Login"
+                       class="btn btn-outline-primary w-100">
+                        Voltar para o login
+                    </a>
+                }
+                else if (!IsEmailConfirmed)
+                {
+                    <p class="text-body-secondary">
+                        Etapa 1 de 2
+                    </p>
+
+                    <h5 class="mb-3">
+                        Confirme seu endereço de e-mail
+                    </h5>
+
+                    <p>
+                        Recebemos uma solicitação de ativação
+                        da sua conta no ClassHub.
+                    </p>
+
+                    <p>
+                        Clique no botão abaixo para confirmar
+                        seu endereço de e-mail e continuar
+                        com a configuração da conta.
+                    </p>
+
+                    <EditForm Model="ConfirmationInput"
+                              method="post"
+                              FormName="confirm-activation"
+                              OnValidSubmit="ConfirmEmailAsync">
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Confirmar e continuar
+                        </button>
+
+                    </EditForm>
+
+                    <div class="text-center mt-3">
+                        <a href="Account/Login">
+                            Voltar para o login
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-body-secondary">
+                        Etapa 2 de 2
+                    </p>
+
+                    <h5 class="mb-3">
+                        Cadastre sua senha
+                    </h5>
+
+                    <div class="alert alert-success" role="status">
+                        Seu endereço de e-mail foi confirmado.
+                    </div>
+
+                    <p>
+                        Defina uma senha para acessar o ClassHub.
+                    </p>
+
+                    <EditForm Model="Input"
+                              method="post"
+                              FormName="set-activation-password"
+                              OnValidSubmit="SetPasswordAsync">
+
+                        <DataAnnotationsValidator />
+
+                        <div class="mb-3">
+
+                            <label for="password"
+                                   class="form-label">
+                                Senha
+                            </label>
+
+                            <InputText id="password"
+                                       type="password"
+                                       class="form-control"
+                                       autocomplete="new-password"
+                                       @bind-Value="Input.Password" />
+
+                            <ValidationMessage For="() => Input.Password"
+                                               class="text-danger" />
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label for="confirmPassword"
+                                   class="form-label">
+                                Confirme sua senha
+                            </label>
+
+                            <InputText id="confirmPassword"
+                                       type="password"
+                                       class="form-control"
+                                       autocomplete="new-password"
+                                       @bind-Value="Input.ConfirmPassword" />
+
+                            <ValidationMessage For="() => Input.ConfirmPassword"
+                                               class="text-danger" />
+
+                        </div>
+
+                        <div class="form-text mb-4">
+
+                            A senha deverá possuir:
+
+                            <ul class="mt-2 mb-0">
+                                <li>Pelo menos 10 caracteres.</li>
+                                <li>Uma letra maiúscula.</li>
+                                <li>Uma letra minúscula.</li>
+                                <li>Um número.</li>
+                                <li>Um caractere especial.</li>
+                            </ul>
+
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Ativar minha conta
+                        </button>
+
+                    </EditForm>
+
+                    <div class="text-center mt-3">
+                        <a href="Account/Login">
+                            Voltar para o login
+                        </a>
+                    </div>
+                }
+
+            </div>
         </div>
 
-        <div class="mb-3">
-            <label for="confirmPassword">Confirme a senha</label>
-            <InputText id="confirmPassword"
-                       type="password"
-                       class="form-control"
-                       autocomplete="new-password"
-                       @bind-Value="Model.ConfirmPassword" />
-        </div>
-
-        <button type="submit"
-                class="btn btn-primary"
-                disabled="@IsProcessing">
-            @(IsProcessing ? "Salvando..." : "Ativar minha conta")
-        </button>
-    </EditForm>
-}
+    </div>
+</div>
 
 @code {
     [SupplyParameterFromQuery(Name = "userId")]
@@ -93,117 +197,140 @@ else if (IsReady && IsEmailConfirmed)
     [SupplyParameterFromQuery(Name = "code")]
     public string? Code { get; set; }
 
-    private ApplicationUser? User;
+    [SupplyParameterFromForm(FormName = "set-activation-password")]
+    private PasswordInputModel Input { get; set; } = default!;
+
+    private ConfirmationInputModel ConfirmationInput { get; } = new();
 
     private bool IsReady;
     private bool IsEmailConfirmed;
     private bool IsCompleted;
-    private bool IsProcessing;
 
-    private string? ErrorMessage;
+    private IReadOnlyList<string> Errors = [];
 
-    private PasswordInputModel Model { get; set; } = new();
-
-    // Apenas valida os dados básicos do link e localiza a conta.
-    // Nenhuma confirmação de e-mail acontece durante a abertura da página.
+    // Executado ao abrir a página e em cada nova
+    // requisição de formulário da renderização estática.
     protected override async Task OnInitializedAsync()
     {
+        Input ??= new();
+
         if (string.IsNullOrWhiteSpace(UserId) ||
             string.IsNullOrWhiteSpace(Code))
         {
-            ErrorMessage = "O link de ativação é inválido.";
+            Errors =
+            [
+                "O link de ativação é inválido ou está incompleto."
+            ];
+
             return;
         }
 
-        User = await UserManager.FindByIdAsync(UserId);
+        var user = await UserManager.FindByIdAsync(UserId);
 
-        if (User is null)
+        if (user is null)
         {
-            ErrorMessage = "A conta não foi encontrada.";
+            Errors =
+            [
+                "O link de ativação é inválido ou expirou."
+            ];
+
             return;
         }
 
-        if (await UserManager.HasPasswordAsync(User))
+        if (await UserManager.HasPasswordAsync(user))
         {
-            ErrorMessage = "Esta conta já possui uma senha cadastrada.";
+            Errors =
+            [
+                "Esta conta já possui uma senha cadastrada. " +
+                "Utilize a opção de recuperação de senha, se necessário."
+            ];
+
             return;
         }
 
-        // Se o e-mail já estiver confirmado, permite continuar
-        // diretamente para a definição da senha.
-        IsEmailConfirmed = User.EmailConfirmed;
+        // Se o e-mail já foi confirmado, verifica se o link
+        // continua válido antes de apresentar o cadastro da senha.
+        if (user.EmailConfirmed)
+        {
+            var validation = await ActivationService.ConfirmEmailAsync(
+                UserId,
+                Code);
+
+            if (!validation.Succeeded)
+            {
+                Errors = validation.Errors;
+                return;
+            }
+
+            IsEmailConfirmed = true;
+        }
 
         IsReady = true;
     }
 
-    // Confirma o e-mail somente após a ação explícita do usuário.
+    // Primeira etapa: confirmação explícita do e-mail.
     private async Task ConfirmEmailAsync()
     {
-        if (IsProcessing || User is null)
+        if (!IsReady || IsCompleted)
             return;
 
-        IsProcessing = true;
-        ErrorMessage = null;
+        Errors = [];
 
-        try
+        var result = await ActivationService.ConfirmEmailAsync(
+            UserId,
+            Code);
+
+        if (!result.Succeeded)
         {
-            var result = await ActivationService.ConfirmEmailAsync(User.Id, Code);
-
-            if (!result.Succeeded)
-            {
-                ErrorMessage = string.Join(" ", result.Errors);
-                return;
-            }
-
-            User.EmailConfirmed = true;
-            IsEmailConfirmed = true;
+            Errors = result.Errors;
+            return;
         }
-        finally
-        {
-            IsProcessing = false;
-        }
+
+        IsEmailConfirmed = true;
     }
 
-    // Define a senha escolhida pelo próprio administrador.
+    // Segunda etapa: definição da primeira senha.
     private async Task SetPasswordAsync()
     {
-        if (IsProcessing || User is null || !User.EmailConfirmed)
+        if (!IsReady || !IsEmailConfirmed || IsCompleted)
+            return;
+
+        Errors = [];
+
+        var result = await ActivationService.SetPasswordAsync(
+            UserId,
+            Code,
+            Input.Password);
+
+        if (!result.Succeeded)
         {
-            ErrorMessage = "Não foi possível validar a conta.";
+            Errors = result.Errors;
             return;
         }
 
-        IsProcessing = true;
-        ErrorMessage = null;
+        IsCompleted = true;
 
-        try
-        {
-            var result = await ActivationService.SetPasswordAsync(User.Id, Model.Password);
+        // Remove os dados da senha do modelo da página.
+        Input = new();
+    }
 
-            if (!result.Succeeded)
-            {
-                ErrorMessage = string.Join(" ", result.Errors);
-                return;
-            }
-
-            IsCompleted = true;
-        }
-        finally
-        {
-            IsProcessing = false;
-        }
+    // Representa o formulário de confirmação explícita.
+    private sealed class ConfirmationInputModel
+    {
     }
 
     private sealed class PasswordInputModel
     {
         [Required(ErrorMessage = "Informe uma senha.")]
-        [MinLength(10, ErrorMessage = "A senha deve ter pelo menos 10 caracteres.")]
+        [MinLength(
+            10,
+            ErrorMessage = "A senha deve possuir pelo menos 10 caracteres.")]
         public string Password { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Confirme sua senha.")]
         [Compare(
             nameof(Password),
-            ErrorMessage = "As senhas não coincidem.")]
+            ErrorMessage = "As senhas informadas não coincidem.")]
         public string ConfirmPassword { get; set; } = string.Empty;
     }
 }

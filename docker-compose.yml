@@ -7,7 +7,10 @@ services:
       context: .
       dockerfile: src/ClassHub/Dockerfile
     environment:
+        DataProtection__KeysPath: /var/lib/classhub/dataprotection-keys
         ConnectionStrings__DefaultConnection: "Host=${POSTGRES_HOST};Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    volumes:
+      - classhub_dataprotection_keys:/var/lib/classhub/dataprotection-keys
     depends_on:
       postgres:
         condition: service_healthy
@@ -32,3 +35,4 @@ services:
 
 volumes:
   classhub_postgres_data:
+  classhub_dataprotection_keys:
